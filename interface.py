@@ -73,14 +73,14 @@ class Controls:
         ready=game.state=="ready"
         accent=PALETTE[self.index%3]
         label(screen,"Пульт запуска",938,28,27)
-        label(screen,"МАТЕРИАЛ ПАНЕЛИ     /     M",938,88,14,MUTED)
+        label(screen,"Материал панели     /     M",938,88,14,MUTED)
         box(screen,"#212d48",self.material,12)
         box(screen,accent if ready else MUTED,self.material,12,2)
         pygame.draw.circle(screen,accent,(965,149),10)
         label(screen,self.materials[self.index],986,138,17)
         if ready:
             label(screen,"›",1219,146,29,accent,True)
-        label(screen,"СКОРОСТЬ    /    ←  →",938,214,14,MUTED)
+        label(screen,"Скорость    /    ←  →",938,214,14,MUTED)
         label(screen,f"{self.speed:.1f} м/с",1160,208,19,GOLD)
         bar=self.slider
         x=bar.left+round(bar.width*self.speed/MAX_SPEED)
