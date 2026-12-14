@@ -1,0 +1,79 @@
+import os
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+import unittest
+from unittest.mock import patch
+import pygame
+import main
+from gameplay import Experiment, preview
+from integration import door_open
+
+
+class Fixture:
+    """Только для проверки состояний интерфейса."""
+    dt = 0.01
+
+    def __init__(self, material, speed):
+        self.n = 0
+
+    def step(self, dt):
+        self.n += 1
+
+    def snapshot(self):
+        return dict(preview(), t=self.n*self.dt, D=self.n/1000,
+                    contact=self.n == 2, settled=self.n != 2)
+
+
+class Tests(unittest.TestCase):
+    def test_window(self):
+        quit_event = pygame.event.Event(pygame.QUIT)
+        with patch.object(pygame.event, "get", side_effect=[[], [quit_event]]):
+            main.main()
+
+    def test_controls(self):
+        ui = main.Controls(main.PRESETS)
+        g = Experiment(None, None)
+        def click(pos):
+            for event in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+                ui.handle(pygame.event.Event(event, pos=pos, button=1), g)
+        click(ui.material.center)
+        click((ui.slider.left + 12, ui.slider.centery))
+        self.assertEqual(ui.index, 1)
+        self.assertNotEqual(ui.speed, 5)
+        click(ui.start.center)
+        self.assertEqual(g.state, "ready")
+        click(ui.reset.center)
+        self.assertEqual((ui.index, ui.speed), (0, 5))
+
+    def test_cycle(self):
+        for fps in (30, 60, 120):
+            g = Experiment(Fixture, (0.002, 0.003))
+            g.start("test", 5)
+            g.update(0.01)
+            self.assertIsNone(g.residual)
+            g.pause()
+            g.update(0.1)
+            self.assertEqual(g.model.n, 1)
+            g.pause()
+            for _ in range(10):
+                g.update(1/fps)
+            self.assertTrue(g.door_open)
+            self.assertEqual(g.residual, 0.003)
+            g.reset()
+            self.assertFalse(g.door_open)
+            self.assertFalse(g.history)
+
+    def test_timeout(self):
+        g = Experiment(Fixture, None)
+        g.start("test", 5)
+        g.model.n = 3000
+        g.update(0.01)
+        self.assertEqual(g.state, "done")
+        self.assertIsNone(g.residual)
+
+    def test_bounds(self):
+        for x in (1, 2):
+            self.assertTrue(door_open(x, (1, 2)))
+        for x in (0, 3, None):
+            self.assertFalse(door_open(x, (1, 2)))
+        self.assertFalse(door_open(1, None))
