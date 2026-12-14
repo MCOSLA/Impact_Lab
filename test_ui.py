@@ -45,6 +45,32 @@ class Tests(unittest.TestCase):
         click(ui.reset.center)
         self.assertEqual((ui.index, ui.speed), (0, 5))
 
+    def test_new_run_keeps_settings(self):
+        ui = main.Controls(main.PRESETS)
+        game = Experiment(Fixture, (0.002, 0.003))
+        ui.index, ui.speed = 1, 7.3
+        def click(pos):
+            for event in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+                ui.handle(pygame.event.Event(event, pos=pos, button=1), game)
+        for state in ("running", "paused", "done"):
+            click(ui.start.center)
+            if state == "paused":
+                click(ui.pause.center)
+            if state == "done":
+                game.update(0.05)
+            click(ui.reset.center)
+            self.assertEqual(game.state, state)
+            click(ui.restart.center)
+            self.assertEqual((game.state, ui.index, ui.speed), ("ready", 1, 7.3))
+            self.assertFalse(game.history)
+            self.assertFalse(game.door_open)
+        click(ui.start.center)
+        game.update(0.05)
+        click(ui.slider.center)
+        self.assertEqual((game.state, ui.index, ui.speed), ("ready", 1, 5))
+        click(ui.reset.center)
+        self.assertEqual(ui.index, 0)
+
     def test_cycle(self):
         for fps in (30, 60, 120):
             g = Experiment(Fixture, (0.002, 0.003))

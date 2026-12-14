@@ -16,7 +16,12 @@ class Controls:
         self.slider = pygame.Rect(948, 253, 284, 28)
         self.start = pygame.Rect(938, 319, 304, 46)
         self.pause = pygame.Rect(938, 377, 146, 44)
-        self.reset = pygame.Rect(1096, 377, 146, 44)
+        self.restart = pygame.Rect(1096, 377, 146, 44)
+        self.reset = pygame.Rect(938, 661, 304, 38)
+
+    def prepare(self, game):
+        game.reset()
+        self.dragging = False
 
     def set_speed(self, x):
         fraction = (x - self.slider.left) / self.slider.width
@@ -29,15 +34,16 @@ class Controls:
                 game.pause()
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_r:
-                game.reset()
-                self.dragging = False
+                self.prepare(game)
             elif event.key == pygame.K_SPACE:
                 self.dragging = False
                 if game.state == "ready":
                     game.start(self.materials[self.index], self.speed)
                 else:
                     game.pause()
-            elif game.state == "ready":
+            elif game.state in ("ready", "done"):
+                if game.state == "done" and event.key in (pygame.K_m, pygame.K_LEFT, pygame.K_RIGHT):
+                    self.prepare(game)
                 if event.key == pygame.K_m:
                     self.index = (self.index + 1) % len(self.materials)
                 elif event.key in (pygame.K_LEFT, pygame.K_RIGHT):
@@ -51,9 +57,11 @@ class Controls:
             return
 
         pos = event.pos
-        if self.reset.collidepoint(pos):
-            game.reset()
-            self.dragging = False
+        if game.state == "done" and (self.material.collidepoint(pos) or self.slider.collidepoint(pos)):
+            self.prepare(game)
+        if self.restart.collidepoint(pos):
+            self.prepare(game)
+        elif self.reset.collidepoint(pos) and game.state == "ready":
             self.index = 0
             self.speed = 5.0
         elif self.pause.collidepoint(pos):
@@ -71,14 +79,15 @@ class Controls:
         box(screen,"#161d34",(912,0,368,720),0)
         box(screen,"#303b59",(912,0,2,720),0)
         ready=game.state=="ready"
+        editable = game.state in ("ready", "done")
         accent=PALETTE[self.index%3]
         label(screen,"Пульт запуска",938,28,27)
         label(screen,"Материал панели     /     M",938,88,14,MUTED)
         box(screen,"#212d48",self.material,12)
-        box(screen,accent if ready else MUTED,self.material,12,2)
+        box(screen,accent if editable else MUTED,self.material,12,2)
         pygame.draw.circle(screen,accent,(965,149),10)
         label(screen,self.materials[self.index],986,138,17)
-        if ready:
+        if editable:
             label(screen,"›",1219,146,29,accent,True)
         label(screen,"Скорость    /    ←  →",938,214,14,MUTED)
         label(screen,f"{self.speed:.1f} м/с",1160,208,19,GOLD)
@@ -86,7 +95,7 @@ class Controls:
         x=bar.left+round(bar.width*self.speed/MAX_SPEED)
         pygame.draw.line(screen,"#435173",bar.midleft,bar.midright,7)
         pygame.draw.line(screen,GOLD,bar.midleft,(x,bar.centery),7)
-        pygame.draw.circle(screen,GOLD if ready else MUTED,(x,bar.centery),11)
+        pygame.draw.circle(screen,GOLD if editable else MUTED,(x,bar.centery),11)
         pygame.draw.circle(screen,INK,(x,bar.centery),4)
         label(screen,"0",942,285,13,MUTED)
         label(screen,str(int(MAX_SPEED)),1219,285,13,MUTED)
@@ -104,7 +113,9 @@ class Controls:
                ready and game.factory is not None and self.speed>0,True)
         button(self.pause,"Продолжить" if game.state=="paused" else "Пауза",
                game.state in ("running","paused"))
-        button(self.reset,"Сброс",True)
+        button(self.restart, "Новый опыт  R", not ready, game.state == "done")
+        hint = "Скорость и материал сохранятся" if not ready else "Esc   выход"
+        label(screen, hint, 1090, 436, 14, MUTED, True, False)
         box(screen,INK,(938,452,304,193),14)
         label(screen,"ЦЕЛЬ",957,469,14,MINT)
         goal="Диапазон пока не задан" if game.target is None else (
@@ -117,4 +128,9 @@ class Controls:
             ("Остаток","—" if game.residual is None else f"{1000*game.residual:.2f} мм"))):
             label(screen,name,957,536+32*i,16,MUTED)
             label(screen,value,1116,536+32*i,16)
-        label(screen,"R   повторить настройки     Esc   выход",938,669,15,MUTED,False,False)
+        if ready:
+            button(self.reset, "Настройки по умолчанию", True)
+        elif game.state == "done":
+            label(screen, "Можно сразу изменить скорость", 1090, 680, 16, MINT, True)
+        else:
+            label(screen, "Esc   выход", 1090, 680, 15, MUTED, True)
