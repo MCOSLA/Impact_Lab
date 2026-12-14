@@ -97,6 +97,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(g.state, "done")
         self.assertIsNone(g.residual)
 
+    def test_front_profile(self):
+        from renderer import row_depths, dent_image, MINT
+        original = [(0, 0), (0, 1), (1, 1), (0, 2)]
+        current = [(-0.1, 0), (0.25, 1), (1.125, 1), (0, 2)]
+        depths = row_depths(original, current)
+        self.assertEqual(depths, (0, 0.25, 0))
+        flat = dent_image(row_depths(original, original), MINT)
+        dent = dent_image(depths, MINT)
+        self.assertLess(dent.get_at((59, 59)).g, flat.get_at((59, 59)).g)
+        self.assertEqual(dent.get_at((59, 0)), flat.get_at((59, 0)))
+
     def test_bounds(self):
         for x in (1, 2):
             self.assertTrue(door_open(x, (1, 2)))

@@ -57,6 +57,46 @@ def gate(s, opened, progress):
     label(s,"ОТКРЫТО" if opened else "ЗАКРЫТО",754,186,15,light,True)
 
 
+def row_depths(original, positions):
+    """Максимальное смещение вправо по исходным рядам, сверху вниз."""
+    rows = {}
+    for (x0, y0), (x, _) in zip(original, positions):
+        rows[y0] = max(rows.get(y0, 0.0), x - x0)
+    return tuple(rows[y] for y in sorted(rows, reverse=True))
+
+
+@lru_cache(maxsize=8)
+def dent_image(depths, tint):
+    # Ширина условна. По высоте интерполируем смещения равноотстоящих рядов.
+    image = pg.Surface((65, 65))
+    base = pg.Color(tint).lerp("#e4ebff", 0.24)
+    dark = pg.Color("#10192c")
+    weights = [math.exp(-0.5 * ((x - 32) / 10) ** 2) for x in range(65)]
+    for y in range(65):
+        row = y * (len(depths) - 1) / 64
+        i = int(row)
+        a, b = depths[i], depths[min(i + 1, len(depths) - 1)]
+        depth = a + (b - a) * (row - i)
+        for x, weight in enumerate(weights):
+            # Одна шкала для всех материалов, без нормировки по пику опыта.
+            shade = 1 - math.exp(-depth * weight / 0.055)
+            image.set_at((x, y), base.lerp(dark, shade))
+    return pg.transform.smoothscale(image, (118, 118))
+
+
+def draw_front(s, game, tint):
+    depths = row_depths(game.original, game.frame["positions"])
+    box(s, "#10192c", (28, 149, 332, 140), 12)
+    s.blit(dent_image(depths, tint), (39, 160))
+    box(s, "#8497b9", (39, 160, 118, 118), 0, 1)
+    label(s, "Вид спереди", 173, 161, 19)
+    label(s, "Схема вмятины", 173, 187, 15, MUTED, False, False)
+    settled = game.residual is not None
+    depth = game.residual if settled else game.frame["D"]
+    label(s, "Остаток" if settled else "Прогиб", 173, 222, 15, MUTED)
+    label(s, f"{1000 * depth:.2f} мм", 173, 244, 22, tint)
+
+
 def draw_scene(s, game, font, title, ui):
     room(s)
     now = pg.time.get_ticks()
@@ -71,6 +111,7 @@ def draw_scene(s, game, font, title, ui):
     elif getattr(ui,"open_since",None) is None:
         ui.open_since = now
     progress = min(1,(now-ui.open_since)/550) if game.door_open else 0
+    draw_front(s, game, tint)
     gate(s,game.door_open,progress)
     wire = MINT if game.door_open else GOLD
     route = [(565,248),(604,248),(604,229),(646,229)]
