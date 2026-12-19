@@ -108,6 +108,31 @@ class Tests(unittest.TestCase):
         self.assertLess(dent.get_at((59, 59)).g, flat.get_at((59, 59)).g)
         self.assertEqual(dent.get_at((59, 0)), flat.get_at((59, 0)))
 
+    def test_team_materials_and_gate(self):
+        names, factory, hint = main.load()
+        self.assertEqual(main.TARGET_M, (0.040, 0.060))
+        game = Experiment(factory, main.TARGET_M, hint)
+        for name, speed, expected_mm, opened in (
+            ("Пластилиноподобный", 3, 44.3, True),
+            ("Металлоподобный", 8, 54.9, True),
+            ("Резиноподобный", 5, 0.02, False),
+            ("Пластилиноподобный", 5, 112.2, False),
+        ):
+            with self.subTest(name=name, speed=speed):
+                self.assertIn(name, names)
+                game.reset()
+                self.assertFalse(game.door_open)
+                game.start(name, speed)
+                for _ in range(310):
+                    if game.state != "running":
+                        break
+                    self.assertFalse(game.door_open)
+                    game.update(0.1)
+                self.assertEqual(game.state, "done")
+                self.assertTrue(game.model.settled)
+                self.assertAlmostEqual(game.residual * 1000, expected_mm, delta=0.1)
+                self.assertEqual(game.door_open, opened)
+
     def test_bounds(self):
         for x in (1, 2):
             self.assertTrue(door_open(x, (1, 2)))

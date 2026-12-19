@@ -1,4 +1,3 @@
-from math import isfinite
 import traceback
 
 from integration import LIMIT_S, MAX_SPEED, check_frame, door_open
@@ -11,7 +10,7 @@ def preview():
         for col in range(4):
             i = len(points)
             points.append((3.4 + col * 0.2, 0.5 + row * 0.25))
-            if row in (0, 8) or col in (0, 3):
+            if row in (0, 8):
                 fixed.append(i)
             if col:
                 edges.append((i - 1, i))
@@ -20,7 +19,7 @@ def preview():
             if row and col:
                 edges.extend([(i - 5, i), (i - 4, i - 1)])
     return dict(positions=points, edges=edges, fixed=fixed,
-                ball=(0.7, 1.5), radius=0.15, t=0.0, D=0.0)
+                ball=(0.7, 1.5), radius=0.18, t=0.0, D=0.0)
 
 
 class Experiment:
@@ -47,7 +46,7 @@ class Experiment:
         traceback.print_exc()
         self.reset()
         self.state = "error"
-        self.message = "Ошибка данных модели. Подробности в консоли. Нажми сброс."
+        self.message = "Ошибка данных модели. Подробности в консоли. Нажми «Новый опыт»."
 
     def start(self, material, speed):
         if self.state != "ready" or self.factory is None:
@@ -119,8 +118,8 @@ class Experiment:
         if self.target is None:
             self.message = "Деформация измерена. Целевой диапазон пока не задан."
         elif self.door_open:
-            self.message = "Цель достигнута!"
+            self.message = "Шлюз открыт! Остаточный прогиб попал в цель."
         elif deformation < self.target[0]:
-            self.message = "Деформация ниже цели"
+            self.message = "Прогиб меньше цели. Увеличь скорость или смени материал."
         else:
-            self.message = "Деформация выше цели"
+            self.message = "Прогиб больше цели. Уменьши скорость или смени материал."

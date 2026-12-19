@@ -1,12 +1,15 @@
 import unittest
 
 from deformation import plastic_length, spring_force
-from demo_impact import DEMO_PRESETS, demo_load
+from integration import load
+from materials import MATERIALS
 from gameplay import Experiment
 from physics import create_model
 
 
-rubber, clay, metal = DEMO_PRESETS.values()
+rubber = MATERIALS["Резиноподобный"]
+clay = MATERIALS["Пластилиноподобный"]
+metal = MATERIALS["Металлоподобный"]
 
 
 def run_case(preset, speed, radius=0.18, dt=0.001, ball_mass=0.20):
@@ -50,9 +53,9 @@ class PhysicsTests(unittest.TestCase):
         self.assertAlmostEqual(b.D_residual, fine.D_residual, delta=0.005)
 
     def test_ball_mass(self):
-        _, factory, _ = demo_load()
+        _, factory, _ = load()
         self.assertEqual(create_model(clay, 5).snapshot()["ball_mass"], 0.40)
-        self.assertEqual(factory(next(iter(DEMO_PRESETS)), 5).snapshot()["ball_mass"], 0.40)
+        self.assertEqual(factory("Пластилиноподобный", 5).snapshot()["ball_mass"], 0.40)
         light = run_case(clay, 5, ball_mass=0.20)
         heavy = run_case(clay, 5, ball_mass=0.40)
         self.assertTrue(light.settled and heavy.settled)
@@ -71,7 +74,7 @@ class PhysicsTests(unittest.TestCase):
 
     def test_actual_gameplay(self):
         game = Experiment(lambda _name, speed: create_model(clay, speed), None)
-        game.start("demo", 5)
+        game.start("Пластилиноподобный", 5)
         for _ in range(1200):
             game.update(1 / 60)
             if game.state != "running":

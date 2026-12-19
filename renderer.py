@@ -103,8 +103,10 @@ def draw_scene(s, game, font, title, ui):
     tint = PALETTE[ui.index % 3]
     label(s,"IMPACT  /  LAB",34,19,19,MINT)
     label(s,"КАМЕРА   01",772,21,15,MUTED)
-    label(s,"Открой шлюз",32,47,38)
-    label(s,"Подбери материал панели и скорость шара.",
+    label(s,"Шлюз открыт!" if game.door_open else "Открой шлюз",32,47,38)
+    goal = ("Подбери материал панели и скорость шара." if game.target is None else
+            f"После удара на панели должна остаться вмятина от {game.target[0]*1000:g} до {game.target[1]*1000:g} мм.")
+    label(s,goal,
           35,99,19,MUTED,False,False)
     if not game.door_open:
         ui.open_since = None
@@ -167,6 +169,13 @@ def draw_scene(s, game, font, title, ui):
         last=max(game.history[-1][0],1e-9)
         peak=max(game.peak,1e-12)
         label(s,"Прогиб, мм",45,581,16,tint)
+        pg.draw.lines(s, "#51617a", False, [(188,568),(188,633),(753,633)], 1)
+        if game.target and peak >= game.target[0]:
+            top = 633 - round(52 * min(peak,game.target[1]) / peak)
+            bottom = 633 - round(52 * game.target[0] / peak)
+            box(s,"#205051",(188,top,565,max(1,bottom-top)),0)
+        label(s,"0",180,636,12,MUTED)
+        label(s,"Время, с",438,634,13,MUTED)
         label(s,f"Пик {game.peak*1000:.2f}",45,610,16)
         coords=[(188+int(565*t/last),633-int(52*d/peak)) for t,d in game.history]
         pg.draw.lines(s,tint,False,coords,2)

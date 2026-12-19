@@ -2,7 +2,7 @@
 from importlib.util import find_spec
 from math import isfinite
 
-TARGET_M = None
+TARGET_M = (0.040, 0.060)  # Остаточный прогиб, м. Обе границы включены.
 MAX_SPEED = 10.0
 LIMIT_S = 30.0
 PRESETS = ("Резиноподобный", "Пластилиноподобный", "Металлоподобный")

@@ -114,10 +114,10 @@ class Controls:
         button(self.pause,"Продолжить" if game.state=="paused" else "Пауза",
                game.state in ("running","paused"))
         button(self.restart, "Новый опыт  R", not ready, game.state == "done")
-        hint = "Скорость и материал сохранятся" if not ready else "Esc   выход"
+        hint = "Скорость и материал сохранятся" if not ready else ("Выбери скорость выше нуля" if not self.speed else "Esc   выход")
         label(screen, hint, 1090, 436, 14, MUTED, True, False)
         box(screen,INK,(938,452,304,193),14)
-        label(screen,"ЦЕЛЬ",957,469,14,MINT)
+        label(screen,"ЦЕЛЬ  /  ОСТАТОЧНЫЙ ПРОГИБ",957,469,14,MINT)
         goal="Диапазон пока не задан" if game.target is None else (
             f"{1000*game.target[0]:.2f} – {1000*game.target[1]:.2f} мм")
         label(screen,goal,957,495,18)
